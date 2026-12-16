@@ -1,0 +1,54 @@
+# A v* tag matching package.json's version: checked and tested, then a GitHub release with the notes written
+# for it (docs/releases/<tag>.md) and the package attached. Published to npm while the repository variable
+# NPM_PUBLISH is true, through npm's trusted publishing (npmjs.com → @sigmasd/tailnet → Settings → Trusted
+# Publisher: GitHub Actions, sigmaSd/tailnet, release.yml); 0.1.0 was published by hand, as npm asks for a
+# package's first version.
+#
+# To release: write docs/releases/v<version>.md, bump "version", commit, `git tag v<version> && git push --tags`.
+# Actions are pinned by commit (supply-chain safety), with their version in a comment.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write # the GitHub release
+  id-token: write # the short-lived OIDC token npm checks instead of a password
+concurrency:
+  group: release-${{ github.ref }}
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (pnpm version: package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The tag is package.json's version, with its notes
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, package.json $version"; exit 1; }
+          test -s "docs/releases/$GITHUB_REF_NAME.md" || { echo "no docs/releases/$GITHUB_REF_NAME.md"; exit 1; }
+      - run: pnpm exec vp check
+      - run: pnpm exec vp test
+      # pnpm pack runs `vp pack` (prepack) and puts publishConfig's exports (dist/) in the package
+      - run: pnpm pack --pack-destination "$RUNNER_TEMP"
+      - name: The GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/*.tgz \
+            --title "tailnet ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+      - name: Publish to npm (trusted publishing)
+        if: vars.NPM_PUBLISH == 'true'
+        run: |
+          name=$(node -p 'require("./package.json").name')
+          version=$(node -p 'require("./package.json").version')
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is on npm already"
+          else
+            npm publish "$RUNNER_TEMP"/*.tgz --access public
+          fi
