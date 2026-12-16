@@ -1,0 +1,4 @@
+- Don't format code (no `vp check --fix`, no `vp fmt`): the pre-commit hook does it. Check with `vp lint` and `vp test`.
+- Heavy commands run capped: `systemd-run --user --scope --quiet -p MemoryMax=3G -p MemorySwapMax=0 vp lint`.
+- Temporary files go in ~/dev/tmp, never /tmp.
+- No dependencies: the package runs the `tailscale` command and reads its JSON. Tests use a fake one, never the real tailnet.

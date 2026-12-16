@@ -1,0 +1,35 @@
+// The toolchain, through Vite+ (`vp`):
+//   vp check   format (Oxfmt), lint (Oxlint) and type-check (TypeScript 7) — at commit (.vite-hooks/pre-commit)
+//   vp lint    lint and type-check, no formatting: while editing
+//   vp test    the tests (Vitest), tests/*.test.ts
+//   vp pack    what npm ships: dist/index.mjs and its types (Node won't strip types inside node_modules)
+//
+// Apps linked to this folder (pnpm `link:`) use the TypeScript sources: package.json's exports point at
+// src/, and publishConfig's at dist/ for the published package (as in @sigmasd/acp-chat).
+
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  fmt: {
+    printWidth: 110,
+    ignorePatterns: ["dist/**", "pnpm-lock.yaml", "*.md"],
+  },
+  lint: {
+    ignorePatterns: ["dist/**"],
+    options: { typeAware: true, typeCheck: true },
+  },
+  staged: { "*": "vp check --fix" },
+  pack: {
+    entry: { index: "src/index.ts" },
+    outDir: "dist",
+    format: "esm",
+    platform: "node",
+    target: "node24",
+    clean: true,
+    dts: true,
+  },
+  test: {
+    root: new URL(".", import.meta.url).pathname,
+    include: ["tests/*.test.ts"],
+  },
+});

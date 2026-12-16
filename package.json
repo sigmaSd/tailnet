@@ -1,0 +1,49 @@
+{
+  "name": "@sigmasd/tailnet",
+  "version": "0.1.0",
+  "description": "Your own devices on Tailscale, for a Node app: this machine, your other devices, a second listener on the tailnet that lets in only your own devices (no key), with HTTPS when an app needs it.",
+  "keywords": [
+    "local-first",
+    "tailnet",
+    "tailscale",
+    "wireguard"
+  ],
+  "homepage": "https://github.com/sigmaSd/tailnet",
+  "bugs": "https://github.com/sigmaSd/tailnet/issues",
+  "license": "MIT",
+  "author": "sigmaSd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sigmaSd/tailnet.git"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      }
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "prepack": "vp pack"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.11"
+  },
+  "packageManager": "pnpm@12.24.0"
+}
